@@ -196,6 +196,15 @@ import {
   DESKTOP_RELEASE_CHANNEL,
 } from './product-identity.ts'
 import { desktopRecoveryCopy } from './recovery-copy.ts'
+import { desktopLicenseCopy } from './license-copy.ts'
+import { DesktopLicenseWindow } from './license-window.ts'
+import {
+  activateDesktopLicense,
+  readDesktopLicenseState,
+  shouldEnforceDesktopLicense,
+  type DesktopLicenseState,
+} from './desktop-license.ts'
+import { desktopMachineCode } from './desktop-machine-code.ts'
 
 const BIN_NAME = DESKTOP_PACKAGE_NAME
 const PRODUCT_NAME = DESKTOP_PRODUCT_NAME
@@ -392,6 +401,7 @@ async function start(): Promise<void> {
   let startupRecoveryWindow: DesktopStartupRecoveryWindow | undefined
   let profileCompatibilityCreateWindow: ProfileCreateWindow | undefined
   let profileSelectionWindow: DesktopProfileSelectionWindow | undefined
+  let licenseWindow: DesktopLicenseWindow | undefined
   let startupRecoveryConfigurationPaths: DesktopStartupRecoveryConfigurationPaths | undefined
   let profileCheckpoint: DesktopProfileCheckpoint | undefined
   let startupRecoveryProfileActions: DesktopStartupRecoveryProfileActions | undefined
@@ -585,6 +595,10 @@ async function start(): Promise<void> {
   }
 
   const showPreHostSurface = (): boolean => {
+    if (licenseWindow !== undefined) {
+      licenseWindow.show()
+      return true
+    }
     if (profileCompatibilityCreateWindow !== undefined) {
       profileCompatibilityCreateWindow.open()
       return true
@@ -598,6 +612,86 @@ async function start(): Promise<void> {
       return true
     }
     return false
+  }
+  /**
+   * Gate the graphical application before any Host or renderer work.
+   *
+   * Packaged builds always require a valid activation code; development builds
+   * opt in with DSH_DESKTOP_LICENSE_ENFORCE=1. Any failure closes the application
+   * instead of falling through to the unlicensed startup path.
+   */
+  const enforceDesktopLicense = async (): Promise<'accepted' | 'cancelled' | 'failed'> => {
+    try {
+      if (!shouldEnforceDesktopLicense({ isPackaged: app.isPackaged, environment: process.env })) {
+        return 'accepted'
+      }
+      let machineCode: string
+      try {
+        machineCode = desktopMachineCode()
+      } catch (cause) {
+        electronLogger.error(
+          `${BIN_NAME}: license machine identity is unavailable: ${cause instanceof Error ? cause.stack ?? cause.message : String(cause)}`,
+        )
+        try {
+          const copy = desktopLicenseCopy(desktopLocaleFromLanguageTag(app.getLocale()))
+          await showDesktopDialog({
+            type: 'error',
+            title: PRODUCT_NAME,
+            message: copy.machineIdentityUnavailable,
+            buttons: [copy.quit],
+            defaultId: 0,
+            cancelId: 0,
+            windowControls: true,
+          })
+        } catch (dialogCause) {
+          electronLogger.error(
+            `${BIN_NAME}: machine identity dialog failed: ${dialogCause instanceof Error ? dialogCause.message : String(dialogCause)}`,
+          )
+        }
+        return 'failed'
+      }
+      let state: DesktopLicenseState
+      try {
+        state = await readDesktopLicenseState(desktopUserDataDir, { machineCode })
+      } catch (cause) {
+        electronLogger.error(
+          `${BIN_NAME}: license state could not be read: ${cause instanceof Error ? cause.message : String(cause)}`,
+        )
+        state = { status: 'invalid', reason: 'malformed' }
+      }
+      if (state.status === 'valid') {
+        electronLogger.error(`${BIN_NAME}: license accepted (${state.claims.licenseId})`)
+        return 'accepted'
+      }
+      electronLogger.error(state.status === 'invalid'
+        ? `${BIN_NAME}: activation required (${state.reason})`
+        : `${BIN_NAME}: activation required (no license)`)
+      licenseWindow = new DesktopLicenseWindow({
+        locale: desktopLocaleFromLanguageTag(app.getLocale()),
+        productName: PRODUCT_NAME,
+        machineCode,
+        ...(state.status === 'invalid' ? { initialReason: state.reason } : {}),
+        activate: async code => {
+          const activated = await activateDesktopLicense(desktopUserDataDir, code, { machineCode })
+          if (activated.status === 'valid') {
+            electronLogger.error(`${BIN_NAME}: license activated (${activated.claims.licenseId})`)
+            return { ok: true }
+          }
+          const reason = activated.status === 'invalid' ? activated.reason : 'malformed'
+          electronLogger.error(`${BIN_NAME}: activation rejected (${reason})`)
+          return { ok: false, reason }
+        },
+      })
+      const result = await licenseWindow.run()
+      licenseWindow = undefined
+      return result === 'activated' ? 'accepted' : 'cancelled'
+    } catch (cause) {
+      licenseWindow = undefined
+      electronLogger.error(
+        `${BIN_NAME}: license gate failed: ${cause instanceof Error ? cause.stack ?? cause.message : String(cause)}`,
+      )
+      return 'failed'
+    }
   }
   app.on('activate', () => { showPreHostSurface() })
   if (process.platform === 'darwin') app.on('did-become-active', () => { showPreHostSurface() })
@@ -613,6 +707,11 @@ async function start(): Promise<void> {
   })
   try {
     await app.whenReady()
+    const licenseGate = await enforceDesktopLicense()
+    if (licenseGate !== 'accepted') {
+      requestQuit(licenseGate === 'failed' ? 1 : 0)
+      return
+    }
     startupStage = 'shell-environment'
     lifecycleRecorder.transitionStartupStage(startupStage)
     if (process.platform === 'win32') app.setAppUserModelId(DESKTOP_APP_ID)

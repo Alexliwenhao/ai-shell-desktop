@@ -24,6 +24,7 @@ Ordinary users can start with the [user guide](user-guide.en.md) and never need 
 | [Plugin ecosystem manifesto](plugin-ecosystem.en.md) | The vision of an open, composable, sustainable plugin ecosystem and its three principles |
 | [Plugin development](plugin-development.en.md) | Ordinary DSH plugins, Desktop services, and lifecycle |
 | [Architecture](architecture.en.md) | Electron, Host, the Web carrier, profiles, and packaging |
+| [License activation and issuance](license-activation.en.md) | Offline machine-bound activation, Ed25519 signing, vendor client, and security boundaries |
 | [Desktop service reference](../shell-desktop/docs/plugin-services.md) | Stable `desktopProfiles` and `desktopPnpm` contracts with TypeScript examples |
 | [Package reference](../shell-desktop/README.md) | Detailed build, runtime, release, and limitation notes |
 
