@@ -24,6 +24,7 @@
 | [插件生态倡议书](plugin-ecosystem.md) | 开放、可组合、可持续的插件生态愿景与三条原则 |
 | [插件开发](plugin-development.md) | 普通 DSH 插件、Desktop 服务与生命周期 |
 | [架构说明](architecture.md) | Electron、Host、Web carrier、profile 和打包之间的关系 |
+| [License 激活与签发](license-activation.md) | 离线机器码激活、Ed25519 签名、签发客户端与安全边界 |
 | [Desktop service 参考](../shell-desktop/docs/plugin-services.md) | `desktopProfiles`、`desktopPnpm` 的稳定 contract 和 TypeScript 示例 |
 | [包级参考](../shell-desktop/README.md) | 完整的构建、运行、发布和已知限制 |
 

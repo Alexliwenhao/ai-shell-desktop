@@ -15,4 +15,5 @@ shell-desktop-beta/dist/
 shell-desktop-beta/lib/
 dsh-community-market/lib/
 
+license-keys/
 .env.yarn
