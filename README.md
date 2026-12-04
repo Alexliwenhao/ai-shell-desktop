@@ -119,6 +119,10 @@ corepack yarn dist:linux-arm64 # Linux ARM64 AppImage / deb / tar.gz（需在 Li
 
 上游提供智能体能力、插件系统与 Web UI；本项目负责桌面封装：应用外壳、本地服务的启动与恢复、窗口与托盘、安装包构建与发布。固定版本的 `deepseek-harness/` 子模块原样运行，桌面壳通过 DSH 的插件机制组合进同一运行时。
 
+## 社区
+
+本项目认可并感谢 [LINUX DO](https://linux.do) 社区。
+
 ## License
 
 [MIT](LICENSE)。「DeepSeek Harness」是深度求索公司的注册商标，本项目仅为说明技术来源与兼容性而使用该名称。
