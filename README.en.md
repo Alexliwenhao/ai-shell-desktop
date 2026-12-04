@@ -119,6 +119,10 @@ corepack yarn dist:linux-arm64 # Linux ARM64 AppImage / deb / tar.gz (run on Lin
 
 Upstream provides the agent capabilities, plugin system, and Web UI; this project owns the desktop packaging: application shell, local service lifecycle, windows and tray, and installer builds. The pinned `deepseek-harness/` submodule runs unmodified, and the desktop shell joins the same runtime through the DSH plugin mechanism.
 
+## Community
+
+This project acknowledges and thanks the [LINUX DO](https://linux.do) community.
+
 ## License
 
 [MIT](LICENSE). “DeepSeek Harness” is a registered trademark of DeepSeek; this project uses the name only to describe its technical origin and compatibility.
